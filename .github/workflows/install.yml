@@ -1,0 +1,31 @@
+name: Install
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: opsctx on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Install from the public tap, as a user would
+        run: |
+          command -v brew || eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" || echo "::error::This runner has no Homebrew"
+          brew install --cask hellosyed/tap/opsctx
+          cmp Casks/opsctx.rb "$(brew --repository hellosyed/tap)/Casks/opsctx.rb" ||
+            [ "$GITHUB_EVENT_NAME" = pull_request ]
+          opsctx version
+          brew uninstall --cask hellosyed/tap/opsctx
